@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI 助教：簡報預覽與評閱系統 (旗艦版)</title>
+    <title>AI 助教：簡報預覽與評閱系統 (富文本旗艦版)</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
@@ -48,16 +48,38 @@
 
         /* 中間：評分報告編輯區 */
         .report-panel {
-            width: 400px; background: var(--panel-bg); overflow-y: auto; padding: 20px; border-right: 1px solid var(--border-color);
+            width: 450px; background: var(--panel-bg); overflow-y: auto; padding: 0; border-right: 1px solid var(--border-color); display: flex; flex-direction: column;
         }
+        
+        /* 富文本工具列 */
+        .rte-toolbar {
+            position: sticky; top: 0; background: #f8fafc; padding: 10px 20px; border-bottom: 1px solid var(--border-color); z-index: 5;
+            display: flex; gap: 5px; align-items: center; flex-wrap: wrap; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .rte-btn {
+            background: white; border: 1px solid #d1d5db; border-radius: 4px; padding: 5px 8px; cursor: pointer; font-size: 0.9rem; color: #374151; transition: all 0.2s; display: flex; align-items: center; justify-content: center; height: 30px; min-width: 30px;
+        }
+        .rte-btn:hover { background: #eef2ff; border-color: var(--primary-color); color: var(--primary-color); }
+        .rte-select { height: 30px; border: 1px solid #d1d5db; border-radius: 4px; padding: 0 5px; cursor: pointer; font-size: 0.85rem;}
+        .rte-color { width: 30px; height: 30px; padding: 0; border: 1px solid #d1d5db; border-radius: 4px; cursor: pointer; }
+        
+        .emoji-group { display: flex; gap: 4px; margin-left: auto; background: white; padding: 2px 4px; border-radius: 4px; border: 1px solid #d1d5db; }
+        .emoji-btn { background: transparent; border: none; cursor: pointer; font-size: 1.1rem; padding: 2px 4px; border-radius: 4px; transition: background 0.2s; }
+        .emoji-btn:hover { background: #f3f4f6; }
+
+        .report-content { padding: 20px; }
+
         .form-group { margin-bottom: 15px; }
         .form-group label { display: block; font-size: 0.9rem; font-weight: bold; margin-bottom: 5px; color: #4b5563; }
-        .form-group input, .form-group textarea {
-            width: 100%; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; box-sizing: border-box; font-family: inherit;
-        }
-        .form-group textarea { resize: vertical; min-height: 60px; }
+        .form-group input { width: 100%; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; box-sizing: border-box; font-family: inherit; }
         
-        /* 題號快捷標籤 */
+        /* 富文本編輯框樣式 */
+        .rich-editor {
+            width: 100%; min-height: 80px; padding: 10px; border: 1px solid var(--border-color); border-radius: 4px; box-sizing: border-box; background: white; font-family: inherit; line-height: 1.5; outline: none; overflow-y: auto; resize: vertical;
+        }
+        .rich-editor:focus { border-color: var(--primary-color); box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1); }
+        .rich-editor[contenteditable]:empty:before { content: attr(placeholder); color: #9ca3af; pointer-events: none; display: block; /* For Firefox */ }
+
         .quick-topics { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
         .topic-btn {
             background: #eef2ff; color: var(--primary-color); border: 1px solid #c7d2fe;
@@ -65,9 +87,7 @@
         }
         .topic-btn:hover { background: var(--primary-color); color: white; }
 
-        .slide-note {
-            background: #f9fafb; border-left: 4px solid var(--primary-color); padding: 10px; margin-bottom: 15px; border-radius: 0 4px 4px 0;
-        }
+        .slide-note { background: #f9fafb; border-left: 4px solid var(--primary-color); padding: 10px; margin-bottom: 15px; border-radius: 0 4px 4px 0; }
         .slide-note-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
         .slide-note-header input { width: 60px; padding: 4px; border: 1px solid #ccc; border-radius: 3px;}
         .btn-add { background: #e0e7ff; color: var(--primary-color); border: 1px dashed var(--primary-color); width: 100%; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-bottom: 20px;}
@@ -75,15 +95,14 @@
         .btn-delete { background: transparent; color: #ef4444; border: none; cursor: pointer; font-size: 0.8rem; }
 
         /* 右側：評語詞彙庫 */
-        .comment-bank-panel { width: 300px; background: #f8fafc; overflow-y: auto; padding: 20px; }
+        .comment-bank-panel { width: 350px; background: #f8fafc; overflow-y: auto; padding: 20px; }
         .comment-category { margin-bottom: 20px; }
         .comment-category h3 { font-size: 1rem; color: var(--primary-color); border-bottom: 1px solid #c7d2fe; padding-bottom: 5px; margin-bottom: 10px; }
-        .tag {
-            display: inline-block; background: white; border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 15px; font-size: 0.8rem; cursor: pointer; margin: 0 5px 8px 0; transition: all 0.2s;
-        }
+        .tag { display: inline-block; background: white; border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 15px; font-size: 0.85rem; cursor: pointer; margin: 0 5px 8px 0; transition: all 0.2s; line-height: 1.4; }
         .tag:hover { border-color: var(--primary-color); background: #eef2ff; color: var(--primary-color); }
+        .tag-small { font-size: 0.75rem; padding: 3px 8px; }
         
-        /* 報告匯出專用容器 (隱藏，僅供列印/匯出使用) */
+        /* 報告匯出專用容器 */
         #export-container { display: none; padding: 40px; background: white; color: black; font-family: '微軟正黑體', sans-serif; }
     </style>
 </head>
@@ -109,72 +128,142 @@
         </div>
 
         <div class="report-panel" id="editor-panel">
-            <h2 style="font-size: 1.2rem; margin-top: 0;">📝 撰寫評語</h2>
             
-            <div class="form-group">
-                <label>學生姓名 / 組別</label>
-                <input type="text" id="student-name" placeholder="例如：第一組 王小明">
-            </div>
-
-            <div class="form-group">
-                <label>題號 / 專題類型</label>
-                <input type="text" id="topic-number" placeholder="點擊下方按鈕快速填寫或手動輸入">
-                <div class="quick-topics">
-                    <span class="topic-btn" onclick="fillTopic('第一題 設計理念匯報')">第一題 設計理念匯報</span>
-                    <span class="topic-btn" onclick="fillTopic('第二題 工作難題匯報')">第二題 工作難題匯報</span>
-                    <span class="topic-btn" onclick="fillTopic('第三題 活動規劃匯報')">第三題 活動規劃匯報</span>
+            <div class="rte-toolbar">
+                <select class="rte-select" onchange="formatDoc('fontSize', this.value); this.selectedIndex=0;" title="文字大小">
+                    <option value="">大小</option>
+                    <option value="1">極小</option>
+                    <option value="3">標準</option>
+                    <option value="5">大</option>
+                    <option value="6">特大</option>
+                </select>
+                <input type="color" class="rte-color" onchange="formatDoc('foreColor', this.value)" title="文字顏色">
+                <button class="rte-btn" onmousedown="event.preventDefault(); formatDoc('bold');" title="粗體"><i class="fa-solid fa-bold"></i></button>
+                <button class="rte-btn" onmousedown="event.preventDefault(); formatDoc('underline');" title="底線"><i class="fa-solid fa-underline"></i></button>
+                <button class="rte-btn" onmousedown="event.preventDefault(); formatDoc('insertUnorderedList');" title="列點"><i class="fa-solid fa-list-ul"></i></button>
+                <button class="rte-btn" onmousedown="event.preventDefault(); formatDoc('removeFormat');" title="清除格式"><i class="fa-solid fa-eraser"></i></button>
+                
+                <div class="emoji-group">
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('👍');" title="讚">👍</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('💡');" title="點子">💡</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('✨');" title="亮點">✨</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('⚠️');" title="注意">⚠️</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('🎯');" title="精準">🎯</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('📝');" title="筆記">📝</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('🎨');" title="設計">🎨</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('📊');" title="圖表">📊</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('👏');" title="拍手">👏</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('💯');" title="滿分">💯</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('✅');" title="正確">✅</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('❌');" title="錯誤">❌</button>
                 </div>
             </div>
-            
-            <div class="form-group">
-                <label>整體總評</label>
-                <textarea id="general-comment" placeholder="輸入對整份簡報的綜合評價..."></textarea>
-            </div>
 
-            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 20px 0;">
-            <div style="font-weight: bold; margin-bottom: 10px; color: #4b5563;">逐頁修改建議：</div>
-            
-            <div id="slide-notes-container">
+            <div class="report-content">
+                <h2 style="font-size: 1.2rem; margin-top: 0;">📝 撰寫評語</h2>
+                
+                <div class="form-group">
+                    <label>學生姓名 / 組別</label>
+                    <input type="text" id="student-name" placeholder="例如：第一組 王小明">
                 </div>
-            
-            <button class="btn-add" onclick="addSlideNote()">+ 新增單頁建議</button>
 
-            <hr style="border: 0; border-top: 1px dashed var(--border-color); margin: 20px 0;">
-            <div class="form-group">
-                <label>備註 (補充事項)</label>
-                <textarea id="remarks-comment" placeholder="輸入其它需補充的備註事項..." style="min-height: 80px;"></textarea>
+                <div class="form-group">
+                    <label>題號 / 專題類型</label>
+                    <input type="text" id="topic-number" placeholder="點擊下方按鈕快速填寫或手動輸入">
+                    <div class="quick-topics">
+                        <span class="topic-btn" onclick="fillTopic('第一題 設計理念匯報')">第一題 設計理念匯報</span>
+                        <span class="topic-btn" onclick="fillTopic('第二題 工作難題匯報')">第二題 工作難題匯報</span>
+                        <span class="topic-btn" onclick="fillTopic('第三題 活動規劃匯報')">第三題 活動規劃匯報</span>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>整體總評</label>
+                    <div id="general-comment" class="rich-editor" contenteditable="true" placeholder="點擊此處輸入對整份簡報的綜合評價... (可使用上方工具列)"></div>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 20px 0;">
+                <div style="font-weight: bold; margin-bottom: 10px; color: #4b5563;">逐頁修改建議：</div>
+                
+                <div id="slide-notes-container">
+                    </div>
+                
+                <button class="btn-add" onclick="addSlideNote()">+ 新增單頁建議</button>
+
+                <hr style="border: 0; border-top: 1px dashed var(--border-color); margin: 20px 0;">
+                <div class="form-group">
+                    <label>備註 (補充事項)</label>
+                    <div id="remarks-comment" class="rich-editor" contenteditable="true" placeholder="點擊此處輸入其它需補充的備註事項..."></div>
+                </div>
             </div>
         </div>
 
         <div class="comment-bank-panel">
             <h2 style="font-size: 1.1rem; margin-top: 0;">💡 快捷評語庫</h2>
-            <p style="font-size: 0.8rem; color: #6b7280; margin-top: -10px;">點擊標籤即可複製，請貼上至左側欄位。</p>
+            <p style="font-size: 0.8rem; color: #6b7280; margin-top: -10px;">點擊標籤即可複製文字，再到左邊欄位「右鍵貼上」或「Ctrl+V」。</p>
 
             <div class="comment-category">
-                <h3>🎨 視覺與排版 (設計專題)</h3>
-                <div class="tag" onclick="copyText(this)">✨ 排版乾淨俐落，視覺動線流暢</div>
-                <div class="tag" onclick="copyText(this)">✨ 色彩計畫具一致性，善用留白</div>
-                <div class="tag" onclick="copyText(this)">🔧 重點文字對比度不足，建議加深或放大</div>
-                <div class="tag" onclick="copyText(this)">🔧 字體種類過多，建議統一以提升專業感</div>
-                <div class="tag" onclick="copyText(this)">🔧 內容過於擁擠，建議將長句簡化為列點</div>
+                <h3>📌 常用評語</h3>
+                <div class="tag" onclick="copyText(this)">請在首頁左下方或右下方加上考生資料，包括自己的姓名、班別、學號、題號。可參考第一、二、三題的簡報製作輔助網頁。</div>
+                <div class="tag" onclick="copyText(this)">請在第二頁加插「匯報流程」。可參考第一、二、三題的簡報製作輔助網頁。</div>
+                <div class="tag" onclick="copyText(this)">請在最後一頁加插「參考資料」頁，放入你參考過的網頁連結。</div>
+                <div class="tag" onclick="copyText(this)">請補充相關圖片、或加些設計感，提升簡報的美感。</div>
+                
+                <div style="margin-top: 10px;">
+                    <div class="tag tag-small" onclick="copyText(this)">第一頁 /首頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第二頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第三頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第四頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第五頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第六頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第七頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第八頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第九頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第十頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第十一頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第十二頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第十三頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第十四頁</div>
+                    <div class="tag tag-small" onclick="copyText(this)">第十五頁</div>
+                </div>
             </div>
 
             <div class="comment-category">
-                <h3>🔍 邏輯與數據 (問題解決)</h3>
-                <div class="tag" onclick="copyText(this)">✨ 核心問題定義精準，邏輯推演嚴密</div>
-                <div class="tag" onclick="copyText(this)">✨ 數據佐證具說服力，方案具可行性</div>
-                <div class="tag" onclick="copyText(this)">🔧 現狀與痛點的連結較弱，需加強說明</div>
-                <div class="tag" onclick="copyText(this)">🔧 圖表展示了數據，但缺乏明確的結論</div>
-                <div class="tag" onclick="copyText(this)">🔧 建議補充潛在風險與替代方案的評估</div>
+                <h3>🎨 第一題常用評語</h3>
+                <div class="tag" onclick="copyText(this)">簡報請以點列式呈現(point form)，表達會更清晰。而口頭匯報的內容則需比簡報內容更豐富。</div>
+                <div class="tag" onclick="copyText(this)">沒有提及目標顧客，請簡介目標顧客的特點或喜好</div>
+                <div class="tag" onclick="copyText(this)">闡述設計靈感，必須以故事呈現</div>
+                <div class="tag" onclick="copyText(this)">簡報需放入設計草圖</div>
+                <div class="tag" onclick="copyText(this)">介紹設計特點時，應根據內容需要呈現設計草圖的局部或全部。</div>
+                <div class="tag" onclick="copyText(this)">介紹設計特點時沒有提及符合目標顧客喜好/特點或提升公司形象</div>
+                <div class="tag" onclick="copyText(this)">欠總結</div>
             </div>
 
             <div class="comment-category">
-                <h3>🎉 流程與體驗 (活動企劃)</h3>
-                <div class="tag" onclick="copyText(this)">✨ 活動流程節奏明快，受眾定位清晰</div>
-                <div class="tag" onclick="copyText(this)">✨ 互動設計具巧思，結尾 CTA 強而有力</div>
-                <div class="tag" onclick="copyText(this)">🔧 轉場略顯突兀，建議增加過渡頁面</div>
-                <div class="tag" onclick="copyText(this)">🔧 時間分配規劃不夠明確</div>
-                <div class="tag" onclick="copyText(this)">🔧 需進一步明確說明參與者的具體任務</div>
+                <h3>💼 第二題常用評語</h3>
+                <div class="tag" onclick="copyText(this)">請提供工作難題的詳情，具體是進行哪項工作時，遇到了甚麼問題?</div>
+                <div class="tag" onclick="copyText(this)">請提供所違反的條例名稱/ 工作守則名稱，及相關真實條文。</div>
+                <div class="tag" onclick="copyText(this)">請分析這項為例的工作會帶來甚麼影響？</div>
+                <div class="tag" onclick="copyText(this)">請分析導致事件的原因。</div>
+                <div class="tag" onclick="copyText(this)">請提供最少一個即時解決措施，和兩個長遠解決方案。</div>
+                <div class="tag" onclick="copyText(this)">如果建議中完全沒有提供真實的參考資料，評級會較低。例如參考的權威資料、部門、真實機構所運用的作法或方法等。</div>
+                <div class="tag" onclick="copyText(this)">欠總結</div>
+            </div>
+
+            <div class="comment-category">
+                <h3>🎉 第三題常用評語</h3>
+                <div class="tag" onclick="copyText(this)">請簡介活動規劃的目標，例如針對哪個弱勢社群? 或為提升公司形象。</div>
+                <div class="tag" onclick="copyText(this)">必須針對一個弱勢社群</div>
+                <div class="tag" onclick="copyText(this)">請指出所選弱勢社群的需求，建議提供2-3個需求，便於規劃活動。</div>
+                <div class="tag" onclick="copyText(this)">不可以選擇「獨居老人」，因為不可與課本選題相同。</div>
+                <div class="tag" onclick="copyText(this)">出動公司所有部門的員工不符合題目要求。</div>
+                <div class="tag" onclick="copyText(this)">請選擇最能代表公司特質的「員工專業」。</div>
+                <div class="tag" onclick="copyText(this)">請提供員工的專業資格或專長，建議提供2-3個專長/ 專業資格。</div>
+                <div class="tag" onclick="copyText(this)">必須規劃最少三個活動</div>
+                <div class="tag" onclick="copyText(this)">。</div>
+                <div class="tag" onclick="copyText(this)">規劃活動時，必須能突顯員工專長，也能針對所選弱勢社群的需求。</div>
+                <div class="tag" onclick="copyText(this)">請提供活動名稱、活動形式、以及活動可達到的成效。</div>
+                <div class="tag" onclick="copyText(this)">欠總結</div>
             </div>
         </div>
     </div>
@@ -190,21 +279,29 @@
         </table>
         
         <h3 style="color: #4f46e5; margin-top: 20px; font-family: sans-serif;">整體總評</h3>
-        <div id="out-general" style="background-color: #f9fafb; padding: 15px; border-radius: 5px; border: 1px solid #e5e7eb; white-space: pre-wrap; line-height: 1.6; font-family: sans-serif;"></div>
+        <div id="out-general" style="background-color: #f9fafb; padding: 15px; border-radius: 5px; border: 1px solid #e5e7eb; line-height: 1.6; font-family: sans-serif;"></div>
 
         <h3 style="color: #4f46e5; margin-top: 30px; font-family: sans-serif;">逐頁修改建議</h3>
         <div id="out-notes" style="font-family: sans-serif;"></div>
 
         <h3 style="color: #4f46e5; margin-top: 30px; font-family: sans-serif;">備註</h3>
-        <div id="out-remarks" style="padding: 10px 0; border-top: 1px dashed #ccc; white-space: pre-wrap; line-height: 1.6; font-family: sans-serif; color: #4b5563;"></div>
+        <div id="out-remarks" style="padding: 10px 0; border-top: 1px dashed #ccc; line-height: 1.6; font-family: sans-serif; color: #4b5563;"></div>
     </div>
 
     <div id="toast" style="position: fixed; bottom: 20px; right: 20px; background: #374151; color: white; padding: 10px 20px; border-radius: 4px; display: none; z-index: 1000;">
-        已複製到剪貼簿！
+        已複製到剪貼簿！(右鍵可貼上)
     </div>
 
     <script>
         let slideCounter = 1;
+
+        // --- 富文本編輯器指令 ---
+        function formatDoc(cmd, value=null) {
+            document.execCommand(cmd, false, value);
+        }
+        function insertText(text) {
+            document.execCommand('insertText', false, text);
+        }
 
         // 快速填入題號
         function fillTopic(text) {
@@ -233,7 +330,7 @@
                     <span>第 <input type="number" class="page-num" value="${slideCounter}" min="1"> 頁</span>
                     <button class="btn-delete" onclick="this.parentElement.parentElement.remove()">刪除</button>
                 </div>
-                <textarea class="page-comment" placeholder="針對此頁的具體建議..."></textarea>
+                <div class="page-comment rich-editor" contenteditable="true" placeholder="點擊此處輸入針對此頁的具體建議..."></div>
             `;
             container.appendChild(noteDiv);
             slideCounter++;
@@ -250,12 +347,14 @@
             });
         }
 
+        // 準備匯出資料 (改為抓取 innerHTML 以保留富文本格式)
         function prepareExportData() {
             document.getElementById('out-name').innerText = document.getElementById('student-name').value || '未填寫';
             document.getElementById('out-topic').innerText = document.getElementById('topic-number').value || '未填寫';
             
-            document.getElementById('out-general').innerText = document.getElementById('general-comment').value || '無綜合評語';
-            document.getElementById('out-remarks').innerText = document.getElementById('remarks-comment').value || '無備註';
+            // 使用 innerHTML 來保留顏色、粗體、清單等 HTML 標籤
+            document.getElementById('out-general').innerHTML = document.getElementById('general-comment').innerHTML || '無綜合評語';
+            document.getElementById('out-remarks').innerHTML = document.getElementById('remarks-comment').innerHTML || '無備註';
             
             const outNotesContainer = document.getElementById('out-notes');
             outNotesContainer.innerHTML = ''; 
@@ -266,16 +365,17 @@
             } else {
                 noteElements.forEach(note => {
                     const pageNum = note.querySelector('.page-num').value;
-                    const commentText = note.querySelector('.page-comment').value;
+                    const commentHTML = note.querySelector('.page-comment').innerHTML;
                     
-                    if (commentText.trim() !== '') {
+                    // 只要有內容（不含空白），就加入匯出區塊
+                    if (note.querySelector('.page-comment').innerText.trim() !== '') {
                         const item = document.createElement('div');
                         item.style.marginBottom = '15px';
                         item.style.paddingBottom = '15px';
                         item.style.borderBottom = '1px dashed #ccc';
                         item.innerHTML = `
                             <strong style="color: #ef4444;">[第 ${pageNum} 頁]</strong><br>
-                            <span style="line-height: 1.5;">${commentText.replace(/\n/g, '<br>')}</span>
+                            <div style="line-height: 1.5; margin-top: 5px;">${commentHTML}</div>
                         `;
                         outNotesContainer.appendChild(item);
                     }
