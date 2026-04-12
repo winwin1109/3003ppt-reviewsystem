@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI 助教：簡報預覽與評閱系統 (富文本旗艦版)</title>
+    <title>AI 助教：簡報預覽與評閱系統 (旗艦高階版)</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
@@ -25,30 +25,43 @@
             display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
             z-index: 10;
         }
-        .header-controls { display: flex; gap: 10px; align-items: center; }
-        input[type="file"] { background: rgba(255,255,255,0.2); padding: 5px; border-radius: 4px; color: white; max-width: 200px; font-size: 0.85rem;}
+        .header-controls { display: flex; gap: 8px; align-items: center; }
+        input[type="file"] { background: rgba(255,255,255,0.2); padding: 5px; border-radius: 4px; color: white; max-width: 180px; font-size: 0.85rem;}
         
         .btn-export-pdf { background-color: #ef4444; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.85rem; }
         .btn-export-pdf:hover { background-color: #dc2626; }
-        
         .btn-export-word { background-color: #2563eb; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.85rem; }
         .btn-export-word:hover { background-color: #1d4ed8; }
+        .btn-save { background-color: #f59e0b; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.85rem; }
+        .btn-save:hover { background-color: #d97706; }
+        .btn-clear { background-color: #6b7280; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.85rem; }
+        .btn-clear:hover { background-color: #4b5563; }
+
+        /* 工作區控制副導航列 */
+        .sub-header {
+            background: #e2e8f0; padding: 6px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5e1; z-index: 9;
+        }
+        .tool-btn {
+            background: white; border: 1px solid #cbd5e1; border-radius: 4px; padding: 4px 8px; font-size: 0.8rem; cursor: pointer; color: #334155; margin-right: 5px; transition: all 0.2s;
+        }
+        .tool-btn:hover { background: #f1f5f9; border-color: var(--primary-color); }
 
         /* 主要佈局 */
         .main-container { display: flex; flex: 1; overflow: hidden; }
         
         /* 左側：PDF 預覽區 */
         .preview-panel {
-            flex: 1; background: #525659; display: flex; flex-direction: column; border-right: 1px solid var(--border-color);
+            background: #525659; display: flex; flex-direction: column; border-right: 1px solid var(--border-color); flex-shrink: 0; transition: width 0.2s;
         }
-        #pdf-frame { width: 100%; height: 100%; border: none; }
+        #pdf-wrapper { width: 100%; height: 100%; overflow: auto; display: none; }
+        #pdf-frame { transform-origin: top left; border: none; }
         .placeholder {
             display: flex; align-items: center; justify-content: center; height: 100%; color: #9ca3af; font-size: 1.1rem; text-align: center; padding: 20px; line-height: 1.6;
         }
 
         /* 中間：評分報告編輯區 */
         .report-panel {
-            width: 450px; background: var(--panel-bg); overflow-y: auto; padding: 0; border-right: 1px solid var(--border-color); display: flex; flex-direction: column;
+            flex: 1; min-width: 300px; background: var(--panel-bg); overflow-y: auto; padding: 0; border-right: 1px solid var(--border-color); display: flex; flex-direction: column;
         }
         
         /* 富文本工具列 */
@@ -56,9 +69,7 @@
             position: sticky; top: 0; background: #f8fafc; padding: 10px 20px; border-bottom: 1px solid var(--border-color); z-index: 5;
             display: flex; gap: 5px; align-items: center; flex-wrap: wrap; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
         }
-        .rte-btn {
-            background: white; border: 1px solid #d1d5db; border-radius: 4px; padding: 5px 8px; cursor: pointer; font-size: 0.9rem; color: #374151; transition: all 0.2s; display: flex; align-items: center; justify-content: center; height: 30px; min-width: 30px;
-        }
+        .rte-btn { background: white; border: 1px solid #d1d5db; border-radius: 4px; padding: 5px 8px; cursor: pointer; font-size: 0.9rem; color: #374151; transition: all 0.2s; display: flex; align-items: center; justify-content: center; height: 30px; min-width: 30px; }
         .rte-btn:hover { background: #eef2ff; border-color: var(--primary-color); color: var(--primary-color); }
         .rte-select { height: 30px; border: 1px solid #d1d5db; border-radius: 4px; padding: 0 5px; cursor: pointer; font-size: 0.85rem;}
         .rte-color { width: 30px; height: 30px; padding: 0; border: 1px solid #d1d5db; border-radius: 4px; cursor: pointer; }
@@ -68,23 +79,18 @@
         .emoji-btn:hover { background: #f3f4f6; }
 
         .report-content { padding: 20px; }
-
         .form-group { margin-bottom: 15px; }
         .form-group label { display: block; font-size: 0.9rem; font-weight: bold; margin-bottom: 5px; color: #4b5563; }
         .form-group input { width: 100%; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; box-sizing: border-box; font-family: inherit; }
         
-        /* 富文本編輯框樣式 */
         .rich-editor {
             width: 100%; min-height: 80px; padding: 10px; border: 1px solid var(--border-color); border-radius: 4px; box-sizing: border-box; background: white; font-family: inherit; line-height: 1.5; outline: none; overflow-y: auto; resize: vertical;
         }
         .rich-editor:focus { border-color: var(--primary-color); box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1); }
-        .rich-editor[contenteditable]:empty:before { content: attr(placeholder); color: #9ca3af; pointer-events: none; display: block; /* For Firefox */ }
+        .rich-editor[contenteditable]:empty:before { content: attr(placeholder); color: #9ca3af; pointer-events: none; display: block; }
 
         .quick-topics { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
-        .topic-btn {
-            background: #eef2ff; color: var(--primary-color); border: 1px solid #c7d2fe;
-            padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; transition: all 0.2s;
-        }
+        .topic-btn { background: #eef2ff; color: var(--primary-color); border: 1px solid #c7d2fe; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; transition: all 0.2s; }
         .topic-btn:hover { background: var(--primary-color); color: white; }
 
         .slide-note { background: #f9fafb; border-left: 4px solid var(--primary-color); padding: 10px; margin-bottom: 15px; border-radius: 0 4px 4px 0; }
@@ -95,7 +101,7 @@
         .btn-delete { background: transparent; color: #ef4444; border: none; cursor: pointer; font-size: 0.8rem; }
 
         /* 右側：評語詞彙庫 */
-        .comment-bank-panel { width: 350px; background: #f8fafc; overflow-y: auto; padding: 20px; }
+        .comment-bank-panel { flex-shrink: 0; background: #f8fafc; overflow-y: auto; padding: 20px; transition: width 0.2s; }
         .comment-category { margin-bottom: 20px; }
         .comment-category h3 { font-size: 1rem; color: var(--primary-color); border-bottom: 1px solid #c7d2fe; padding-bottom: 5px; margin-bottom: 10px; }
         .tag { display: inline-block; background: white; border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 15px; font-size: 0.85rem; cursor: pointer; margin: 0 5px 8px 0; transition: all 0.2s; line-height: 1.4; }
@@ -113,22 +119,44 @@
         <div class="header-controls">
             <span>載入 PDF：</span>
             <input type="file" id="file-input" accept="application/pdf" onchange="loadPDF(event)">
+            <button class="btn-save" onclick="saveData()"><i class="fa-solid fa-save"></i> 暫存內容</button>
+            <button class="btn-clear" onclick="clearData()"><i class="fa-solid fa-trash"></i> 清空重置</button>
+            <span style="color:rgba(255,255,255,0.3); margin:0 5px;">|</span>
             <button class="btn-export-word" onclick="exportWord()"><i class="fa-solid fa-file-word"></i> 下載 Word</button>
             <button class="btn-export-pdf" onclick="exportPDF()"><i class="fa-solid fa-file-pdf"></i> 下載 PDF</button>
         </div>
     </header>
 
+    <div class="sub-header">
+        <div>
+            <span style="font-size:0.85rem; font-weight:bold; color:#475569; margin-right:8px;">[預覽區控制]</span>
+            <button class="tool-btn" onclick="toggleVisibility('preview-panel', this, '預覽')"><i class="fa-solid fa-eye-slash"></i> 隱藏預覽</button>
+            <button class="tool-btn" onclick="adjustWidth('preview-panel', 5)"><i class="fa-solid fa-expand"></i> 區域拉寬</button>
+            <button class="tool-btn" onclick="adjustWidth('preview-panel', -5)"><i class="fa-solid fa-compress"></i> 區域縮窄</button>
+            <span style="margin: 0 8px; color:#cbd5e1;">|</span>
+            <button class="tool-btn" onclick="zoomPDF(-0.2)"><i class="fa-solid fa-magnifying-glass-minus"></i> 畫面縮小</button>
+            <button class="tool-btn" onclick="zoomPDF(0.2)"><i class="fa-solid fa-magnifying-glass-plus"></i> 畫面放大</button>
+        </div>
+        <div>
+            <span style="font-size:0.85rem; font-weight:bold; color:#475569; margin-right:8px;">[題庫區控制]</span>
+            <button class="tool-btn" onclick="adjustWidth('comment-bank-panel', 50)"><i class="fa-solid fa-expand"></i> 區域拉寬</button>
+            <button class="tool-btn" onclick="adjustWidth('comment-bank-panel', -50)"><i class="fa-solid fa-compress"></i> 區域縮窄</button>
+            <button class="tool-btn" onclick="toggleVisibility('comment-bank-panel', this, '題庫')"><i class="fa-solid fa-eye-slash"></i> 隱藏題庫</button>
+        </div>
+    </div>
+
     <div class="main-container">
-        <div class="preview-panel" id="preview-panel">
+        <div class="preview-panel" id="preview-panel" style="width: 45vw; display: flex;">
             <div class="placeholder" id="pdf-placeholder">
                 請點擊右上角「選擇檔案」上傳學生的 PDF 簡報進行預覽。<br><br>
                 <span style="font-size: 0.9rem; color: #d1d5db;">(若收到 PPTX，請先於 PowerPoint 另存為 PDF 再上傳，以確保排版正確)</span>
             </div>
-            <iframe id="pdf-frame" style="display: none;"></iframe>
+            <div id="pdf-wrapper">
+                <iframe id="pdf-frame" style="width: 100%; height: 100%;"></iframe>
+            </div>
         </div>
 
         <div class="report-panel" id="editor-panel">
-            
             <div class="rte-toolbar">
                 <select class="rte-select" onchange="formatDoc('fontSize', this.value); this.selectedIndex=0;" title="文字大小">
                     <option value="">大小</option>
@@ -145,6 +173,9 @@
                 
                 <div class="emoji-group">
                     <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('👍');" title="讚">👍</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('⭐');" title="星星">⭐</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('🤔');" title="思考">🤔</button>
+                    <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('👌');" title="Good">👌</button>
                     <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('💡');" title="點子">💡</button>
                     <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('✨');" title="亮點">✨</button>
                     <button class="emoji-btn" onmousedown="event.preventDefault(); insertText('⚠️');" title="注意">⚠️</button>
@@ -185,8 +216,7 @@
                 <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 20px 0;">
                 <div style="font-weight: bold; margin-bottom: 10px; color: #4b5563;">逐頁修改建議：</div>
                 
-                <div id="slide-notes-container">
-                    </div>
+                <div id="slide-notes-container"></div>
                 
                 <button class="btn-add" onclick="addSlideNote()">+ 新增單頁建議</button>
 
@@ -198,7 +228,7 @@
             </div>
         </div>
 
-        <div class="comment-bank-panel">
+        <div class="comment-bank-panel" id="comment-bank-panel" style="width: 350px; display: block;">
             <h2 style="font-size: 1.1rem; margin-top: 0;">💡 快捷評語庫</h2>
             <p style="font-size: 0.8rem; color: #6b7280; margin-top: -10px;">點擊標籤即可複製文字，再到左邊欄位「右鍵貼上」或「Ctrl+V」。</p>
 
@@ -230,6 +260,7 @@
 
             <div class="comment-category">
                 <h3>🎨 第一題常用評語</h3>
+                <div class="tag" onclick="copyText(this)">首頁呈現匯報的大標題，和匯報的身分:設計師+自己的名字</div>
                 <div class="tag" onclick="copyText(this)">簡報請以點列式呈現(point form)，表達會更清晰。而口頭匯報的內容則需比簡報內容更豐富。</div>
                 <div class="tag" onclick="copyText(this)">沒有提及目標顧客，請簡介目標顧客的特點或喜好</div>
                 <div class="tag" onclick="copyText(this)">闡述設計靈感，必須以故事呈現</div>
@@ -241,6 +272,12 @@
 
             <div class="comment-category">
                 <h3>💼 第二題常用評語</h3>
+                <div class="tag" onclick="copyText(this)">建議提供抽查的時間表或內部指引</div>
+                <div class="tag" onclick="copyText(this)">建議提供相關培訓的真實資料，概述培訓內容，及指出可達到的成效。</div>
+                <div class="tag" onclick="copyText(this)">首頁呈現匯報的大標題，和匯報的身分:行政主任+自己的名字</div>
+                <div class="tag" onclick="copyText(this)">請提供工作難題的詳情，具體是甚麼部門的員工，進行哪項工作時，遇到了該問題?</div>
+                <div class="tag" onclick="copyText(this)">請指出公司在進行甚麼內部檢查時，發現了這個問題？</div>
+                
                 <div class="tag" onclick="copyText(this)">請提供工作難題的詳情，具體是進行哪項工作時，遇到了甚麼問題?</div>
                 <div class="tag" onclick="copyText(this)">請提供所違反的條例名稱/ 工作守則名稱，及相關真實條文。</div>
                 <div class="tag" onclick="copyText(this)">請分析這項為例的工作會帶來甚麼影響？</div>
@@ -252,6 +289,11 @@
 
             <div class="comment-category">
                 <h3>🎉 第三題常用評語</h3>
+                <div class="tag" onclick="copyText(this)">這頁可以概擴三個活動的名稱作為過渡</div>
+                <div class="tag" onclick="copyText(this)">匯報時，須提及運用員工哪方面的專長。</div>
+                <div class="tag" onclick="copyText(this)">總結頁可簡單歸納活動所達到的目的和成效。</div>
+                <div class="tag" onclick="copyText(this)">首頁呈現匯報的大標題，和匯報的身分:公關部助理+自己的名字</div>
+
                 <div class="tag" onclick="copyText(this)">請簡介活動規劃的目標，例如針對哪個弱勢社群? 或為提升公司形象。</div>
                 <div class="tag" onclick="copyText(this)">必須針對一個弱勢社群</div>
                 <div class="tag" onclick="copyText(this)">請指出所選弱勢社群的需求，建議提供2-3個需求，便於規劃活動。</div>
@@ -270,20 +312,16 @@
 
     <div id="export-container">
         <h1 style="text-align: center; color: #1f2937; border-bottom: 2px solid #4f46e5; padding-bottom: 10px; font-family: sans-serif;">簡報專題評閱報告</h1>
-        
         <table style="width: 100%; font-family: sans-serif; font-size: 16px; margin-bottom: 20px;">
             <tr>
                 <td style="width: 50%;"><strong>評閱對象：</strong> <span id="out-name"></span></td>
                 <td style="width: 50%;"><strong>題號/專題：</strong> <span id="out-topic"></span></td>
             </tr>
         </table>
-        
         <h3 style="color: #4f46e5; margin-top: 20px; font-family: sans-serif;">整體總評</h3>
         <div id="out-general" style="background-color: #f9fafb; padding: 15px; border-radius: 5px; border: 1px solid #e5e7eb; line-height: 1.6; font-family: sans-serif;"></div>
-
         <h3 style="color: #4f46e5; margin-top: 30px; font-family: sans-serif;">逐頁修改建議</h3>
         <div id="out-notes" style="font-family: sans-serif;"></div>
-
         <h3 style="color: #4f46e5; margin-top: 30px; font-family: sans-serif;">備註</h3>
         <div id="out-remarks" style="padding: 10px 0; border-top: 1px dashed #ccc; line-height: 1.6; font-family: sans-serif; color: #4b5563;"></div>
     </div>
@@ -295,17 +333,62 @@
     <script>
         let slideCounter = 1;
 
-        // --- 富文本編輯器指令 ---
-        function formatDoc(cmd, value=null) {
-            document.execCommand(cmd, false, value);
-        }
-        function insertText(text) {
-            document.execCommand('insertText', false, text);
+        // --- 工作區排版與縮放控制 ---
+        let previewWidth = 45; // vw
+        let bankWidth = 350; // px
+        let currentZoom = 1; // PDF 縮放比例
+
+        function adjustWidth(panelId, delta) {
+            const panel = document.getElementById(panelId);
+            if (panelId === 'preview-panel') {
+                previewWidth += delta;
+                if(previewWidth < 15) previewWidth = 15;
+                if(previewWidth > 75) previewWidth = 75;
+                panel.style.width = previewWidth + 'vw';
+            } else if (panelId === 'comment-bank-panel') {
+                bankWidth += delta;
+                if(bankWidth < 200) bankWidth = 200;
+                if(bankWidth > 800) bankWidth = 800;
+                panel.style.width = bankWidth + 'px';
+            }
         }
 
-        // 快速填入題號
-        function fillTopic(text) {
-            document.getElementById('topic-number').value = text;
+        function toggleVisibility(panelId, btn, name) {
+            const panel = document.getElementById(panelId);
+            if (panel.style.display === 'none' || panel.style.display === '') {
+                panel.style.display = (panelId === 'preview-panel') ? 'flex' : 'block';
+                btn.innerHTML = `<i class="fa-solid fa-eye-slash"></i> 隱藏${name}`;
+            } else {
+                panel.style.display = 'none';
+                btn.innerHTML = `<i class="fa-solid fa-eye"></i> 顯示${name}`;
+            }
+        }
+
+        function zoomPDF(step) {
+            currentZoom += step;
+            if(currentZoom < 0.4) currentZoom = 0.4;
+            if(currentZoom > 3) currentZoom = 3;
+            const frame = document.getElementById('pdf-frame');
+            frame.style.transform = `scale(${currentZoom})`;
+            frame.style.width = `${100 / currentZoom}%`;
+            frame.style.height = `${100 / currentZoom}%`;
+        }
+
+        // --- 富文本與資料控制 ---
+        function formatDoc(cmd, value=null) { document.execCommand(cmd, false, value); }
+        function insertText(text) { document.execCommand('insertText', false, text); }
+        function fillTopic(text) { document.getElementById('topic-number').value = text; }
+
+        function showToast(msg = '已複製到剪貼簿！(右鍵可貼上)') {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 2000);
+        }
+
+        function copyText(element) {
+            const text = element.innerText;
+            navigator.clipboard.writeText(text).then(() => { showToast(); });
         }
 
         function loadPDF(event) {
@@ -313,46 +396,102 @@
             if (file && file.type === "application/pdf") {
                 const fileURL = URL.createObjectURL(file);
                 document.getElementById('pdf-placeholder').style.display = 'none';
+                document.getElementById('pdf-wrapper').style.display = 'block';
                 const frame = document.getElementById('pdf-frame');
                 frame.src = fileURL;
-                frame.style.display = 'block';
+                // 重設縮放
+                currentZoom = 1; 
+                frame.style.transform = `scale(1)`;
+                frame.style.width = `100%`;
+                frame.style.height = `100%`;
             } else {
                 alert("請上傳 PDF 格式的檔案。若為 PPTX，請先另存為 PDF 喔！");
             }
         }
 
-        function addSlideNote() {
+        function addSlideNote(pageNum = '', content = '') {
             const container = document.getElementById('slide-notes-container');
             const noteDiv = document.createElement('div');
             noteDiv.className = 'slide-note';
             noteDiv.innerHTML = `
                 <div class="slide-note-header">
-                    <span>第 <input type="number" class="page-num" value="${slideCounter}" min="1"> 頁</span>
+                    <span>第 <input type="number" class="page-num" value="${pageNum || slideCounter}" min="1"> 頁</span>
                     <button class="btn-delete" onclick="this.parentElement.parentElement.remove()">刪除</button>
                 </div>
-                <div class="page-comment rich-editor" contenteditable="true" placeholder="點擊此處輸入針對此頁的具體建議..."></div>
+                <div class="page-comment rich-editor" contenteditable="true" placeholder="點擊此處輸入針對此頁的具體建議...">${content}</div>
             `;
             container.appendChild(noteDiv);
-            slideCounter++;
+            if(!pageNum) slideCounter++;
         }
 
-        window.onload = () => { addSlideNote(); };
-
-        function copyText(element) {
-            const text = element.innerText;
-            navigator.clipboard.writeText(text).then(() => {
-                const toast = document.getElementById('toast');
-                toast.style.display = 'block';
-                setTimeout(() => toast.style.display = 'none', 2000);
+        // --- 暫存與清空功能 (Local Storage) ---
+        function saveData() {
+            const data = {
+                studentName: document.getElementById('student-name').value,
+                topicNumber: document.getElementById('topic-number').value,
+                general: document.getElementById('general-comment').innerHTML,
+                remarks: document.getElementById('remarks-comment').innerHTML,
+                notes: []
+            };
+            document.querySelectorAll('.slide-note').forEach(note => {
+                data.notes.push({
+                    page: note.querySelector('.page-num').value,
+                    content: note.querySelector('.page-comment').innerHTML
+                });
             });
+            localStorage.setItem('gradingData', JSON.stringify(data));
+            showToast('💾 已成功暫存您的評閱內容！');
         }
 
-        // 準備匯出資料 (改為抓取 innerHTML 以保留富文本格式)
+        function loadData() {
+            const saved = localStorage.getItem('gradingData');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    document.getElementById('student-name').value = data.studentName || '';
+                    document.getElementById('topic-number').value = data.topicNumber || '';
+                    document.getElementById('general-comment').innerHTML = data.general || '';
+                    document.getElementById('remarks-comment').innerHTML = data.remarks || '';
+                    
+                    const container = document.getElementById('slide-notes-container');
+                    container.innerHTML = ''; // 清空舊區塊
+                    
+                    if(data.notes && data.notes.length > 0) {
+                        data.notes.forEach(n => addSlideNote(n.page, n.content));
+                        slideCounter = Math.max(...data.notes.map(n => parseInt(n.page) || 0)) + 1;
+                    } else {
+                        addSlideNote();
+                    }
+                } catch (e) {
+                    addSlideNote(); // 解析錯誤時回退
+                }
+            } else {
+                addSlideNote(); // 沒資料時給預設空白
+            }
+        }
+
+        function clearData() {
+            if (confirm('⚠️ 確定要清空所有填寫內容嗎？這將無法復原。')) {
+                document.getElementById('student-name').value = '';
+                document.getElementById('topic-number').value = '';
+                document.getElementById('general-comment').innerHTML = '';
+                document.getElementById('remarks-comment').innerHTML = '';
+                document.getElementById('slide-notes-container').innerHTML = '';
+                slideCounter = 1;
+                addSlideNote();
+                localStorage.removeItem('gradingData');
+                showToast('🗑️ 內容已全部清空！');
+            }
+        }
+
+        // 初始化載入資料
+        window.onload = () => { loadData(); };
+
+        // --- 匯出功能 ---
         function prepareExportData() {
             document.getElementById('out-name').innerText = document.getElementById('student-name').value || '未填寫';
             document.getElementById('out-topic').innerText = document.getElementById('topic-number').value || '未填寫';
             
-            // 使用 innerHTML 來保留顏色、粗體、清單等 HTML 標籤
             document.getElementById('out-general').innerHTML = document.getElementById('general-comment').innerHTML || '無綜合評語';
             document.getElementById('out-remarks').innerHTML = document.getElementById('remarks-comment').innerHTML || '無備註';
             
@@ -367,7 +506,6 @@
                     const pageNum = note.querySelector('.page-num').value;
                     const commentHTML = note.querySelector('.page-comment').innerHTML;
                     
-                    // 只要有內容（不含空白），就加入匯出區塊
                     if (note.querySelector('.page-comment').innerText.trim() !== '') {
                         const item = document.createElement('div');
                         item.style.marginBottom = '15px';
@@ -404,7 +542,6 @@
 
         function exportWord() {
             prepareExportData();
-            
             const content = document.getElementById('export-container').innerHTML;
             const studentName = document.getElementById('student-name').value || '學生';
             const filename = `${studentName}_簡報評閱報告.doc`;
